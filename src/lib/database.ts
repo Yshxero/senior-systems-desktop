@@ -21,7 +21,7 @@ export interface SeniorRecord {
 export type NewSeniorRecord = Omit<SeniorRecord, 'id' | 'created_at'>;
 
 export async function getDatabase(): Promise<Database> {
-    const db = await Database.load('sqlite:seniors.db');
+    const db = await Database.load('sqlite:seniors1.db');
 
     await db.execute(`
     CREATE TABLE IF NOT EXISTS seniors (
@@ -159,6 +159,19 @@ export async function seniorExists(
         [firstName.trim(), lastName.trim()]
     );
     return (rows[0]?.count ?? 0) > 0;
+}
+
+export async function getSeniorByName(
+    db: Database,
+    firstName: string,
+    lastName: string
+): Promise<SeniorRecord | null> {
+    const rows = await db.select<SeniorRecord[]>(
+        `SELECT * FROM seniors
+         WHERE LOWER(first_name) = LOWER($1) AND LOWER(last_name) = LOWER($2)`,
+        [firstName.trim(), lastName.trim()]
+    );
+    return rows.length > 0 ? rows[0] : null;
 }
 
 export async function updateSenior(

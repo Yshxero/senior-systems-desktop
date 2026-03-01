@@ -16,6 +16,10 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
   useEffect(() => {
     loadSeniors();
   }, []);
@@ -40,6 +44,7 @@ export default function Home() {
 
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
+      setCurrentPage(1); // Reset to first page on new search
       loadSeniors(searchQuery);
     }, 300);
 
@@ -57,6 +62,12 @@ export default function Home() {
       }
     }
   };
+
+  // Pagination calculations
+  const totalPages = Math.ceil(seniors.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentSeniors = seniors.slice(startIndex, endIndex);
 
   return (
     <div className="flex flex-col gap-6 max-w-6xl mx-auto">
@@ -80,14 +91,14 @@ export default function Home() {
 
       <div className="flex bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="flex items-center pl-4 pr-3 py-3 border-r border-gray-100 bg-gray-50/50">
-          <Search className="h-5 w-5 text-gray-400" />
+          <Search className="h-5 w-5 text-black" />
         </div>
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search by name, national ID, cellphone..."
-          className="flex-1 px-4 py-3 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 rounded-r-xl"
+          className="flex-1 px-4 py-3 placeholder:text-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 rounded-r-xl text-black"
         />
       </div>
 
@@ -151,7 +162,7 @@ export default function Home() {
                   </td>
                 </tr>
               ) : (
-                seniors.map((senior) => (
+                currentSeniors.map((senior) => (
                   <tr key={senior.id} className="hover:bg-gray-50 transition-colors">
                     <td className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-6">
                       {senior.last_name}, {senior.first_name} {senior.middle_name} {senior.ext_name}
@@ -166,7 +177,7 @@ export default function Home() {
                       {senior.cellphone_number || "N/A"}
                     </td>
                     <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
-                      <div>OSCA: {senior.national_id || "N/A"}</div>
+                      <div>National ID: {senior.national_id || "N/A"}</div>
                       <div className="text-xs text-gray-400 mt-0.5">{senior.civil_status}</div>
                     </td>
                     <td className="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6">
@@ -193,6 +204,66 @@ export default function Home() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Controls */}
+        {!isLoading && seniors.length > 0 && (
+          <div className="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-3 sm:px-6">
+            <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm text-gray-700">
+                  Showing <span className="font-medium">{startIndex + 1}</span> to{" "}
+                  <span className="font-medium">
+                    {Math.min(endIndex, seniors.length)}
+                  </span>{" "}
+                  of <span className="font-medium">{seniors.length}</span> results
+                </p>
+              </div>
+              <div>
+                <nav
+                  className="isolate inline-flex -space-x-px rounded-md shadow-sm"
+                  aria-label="Pagination"
+                >
+                  <button
+                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                    className="relative inline-flex items-center rounded-l-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span className="sr-only">Previous</span>
+                    <span aria-hidden="true">&laquo;</span>
+                  </button>
+                  <span className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-gray-900 ring-1 ring-inset ring-gray-300 focus:outline-offset-0">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                    disabled={currentPage >= totalPages}
+                    className="relative inline-flex items-center rounded-r-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span className="sr-only">Next</span>
+                    <span aria-hidden="true">&raquo;</span>
+                  </button>
+                </nav>
+              </div>
+            </div>
+            {/* Mobile Pagination */}
+            <div className="flex flex-1 justify-between sm:hidden">
+              <button
+                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+                className="relative inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <button
+                onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                disabled={currentPage >= totalPages}
+                className="relative ml-3 inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

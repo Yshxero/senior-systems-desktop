@@ -3,6 +3,11 @@
   "productName": "Senior Systems",
   "version": "0.1.0",
   "identifier": "com.seniorsystems.desktop",
+  "plugins": {
+    "fs": {
+      "requireLiteralLeadingDot": false
+    }
+  },
   "build": {
     "frontendDist": "../out",
     "devUrl": "http://localhost:3000",
